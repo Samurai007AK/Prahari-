@@ -17,7 +17,7 @@ from ..middleware.auth import get_current_user
 from ..services.request_storage import request_storage
 from ..services.queue_rate_limiter import rate_limiter, request_queue
 from ..services.timeout_handler import timeout_handler
-from ...agents.risk_agent_langgraph import analyze_text_query
+from agents.risk_agent_langgraph import analyze_text_query
 from ..utils.logger import logger
 
 router = APIRouter()

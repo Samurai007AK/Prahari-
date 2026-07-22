@@ -105,7 +105,7 @@ def _generate_recommendations(findings: List[str], input_text: str) -> List[str]
 
     return recs[:5]
 
-from ...agents.risk_agent_langgraph import analyze_text_query
+from agents.risk_agent_langgraph import analyze_text_query
 
 @router.get("/{request_id}", response_model=ResultResponse)
 async def get_results(
