@@ -8,11 +8,7 @@ interface ResultsPanelProps {
     risk_score?: number
     risk_level?: string
     is_fallback?: boolean
-    factors?: {
-      operational: number
-      geopolitical: number
-      market: number
-    }
+    factors?: Record<string, any>
     kilian_shocks?: {
       supply_shock: number
       demand_shock: number

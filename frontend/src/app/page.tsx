@@ -38,6 +38,27 @@ interface ResultsData {
   confidence_score: number
   key_findings: string[]
   recommendations: string[]
+  risk_score?: number
+  risk_level?: string
+  is_fallback?: boolean
+  factors?: Record<string, any>
+  kilian_shocks?: {
+    supply_shock: number
+    demand_shock: number
+    precautionary_speculation: number
+  }
+  india_impact?: {
+    gdp_reduction_pct: number
+    wpi_inflation_pct: number
+    cad_annual_increase_crore: number
+    spr_days_remaining: number
+  }
+  location_info?: {
+    name: string
+    lat: number
+    lon: number
+    zoom?: number
+  }
 }
 
 interface Vessel {
@@ -296,78 +317,98 @@ export default function Home() {
 
           {/* Center Panel - Tactical Map */}
           <div className="col-span-6 rounded-xl overflow-hidden shadow-2xl">
-            <MapView vessels={mockVessels} riskScore={mockRiskScore} total_vessels={mockVessels.length} />
+            <MapView
+              vessels={mockVessels}
+              riskScore={results?.risk_score ? {
+                corridor: results?.location_info?.name || 'Corridor',
+                score: results.risk_score,
+                level: results.risk_level || 'MODERATE',
+                factors: (results.factors as Record<string, number>) || mockRiskScore.factors,
+                timestamp: new Date().toISOString()
+              } : mockRiskScore}
+              locationInfo={results?.location_info}
+              total_vessels={mockVessels.length}
+            />
           </div>
 
           {/* Right Panel - Risk Metrics & Status */}
           <div className="col-span-3 flex flex-col gap-3">
-            {/* Skeuomorphic Corridor Risk Dial Card */}
-            <div className="tactile-panel p-4 text-center space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Corridor Risk Index</span>
-                <span className="text-[10px] font-mono text-cyan-400">NY FED GSCPI</span>
-              </div>
-              <div className="flex items-center justify-center py-2">
-                <div className="relative">
-                  <svg className="w-28 h-28 transform -rotate-90">
-                    <circle cx="56" cy="56" r="48" stroke="#0f172a" strokeWidth="10" fill="none" />
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r="48"
-                      stroke={mockRiskScore.score >= 75 ? '#ef4444' : mockRiskScore.score >= 50 ? '#f97316' : '#22c55e'}
-                      strokeWidth="10"
-                      fill="none"
-                      strokeDasharray={`${(mockRiskScore.score / 100) * 301.59} 301.59`}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-extrabold text-white font-mono">{mockRiskScore.score}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">/ 100 INDEX</span>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <span className={`inline-block px-3 py-1 rounded text-xs font-bold font-mono tracking-wider ${
-                  mockRiskScore.score >= 75 ? 'bg-red-500/20 text-red-400 border border-red-500/40' :
-                  mockRiskScore.score >= 50 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
-                  'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                }`}>
-                  CORRIDOR: {mockRiskScore.level.toUpperCase()}
-                </span>
-              </div>
-            </div>
-
-            {/* PCA Risk Factor Weights Breakdown */}
-            <div className="tactile-panel p-4 flex-1 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">PCA Risk Signals</span>
-                <span className="text-[10px] font-mono text-slate-500">GPR + AIS</span>
-              </div>
-              <div className="space-y-3">
-                {Object.entries(mockRiskScore.factors).map(([factor, score]) => (
-                  <div key={factor} className="space-y-1">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-slate-300">{factor}</span>
-                      <span className={`font-mono ${score >= 75 ? 'text-red-400' : score >= 50 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                        {score} / 100
+            {/* Dynamic Corridor Risk Dial Card */}
+            {(() => {
+              const displayScore = results?.risk_score ?? mockRiskScore.score
+              const displayLevel = results?.risk_level ?? mockRiskScore.level
+              const displayFactors = results?.factors ?? mockRiskScore.factors
+              return (
+                <>
+                  <div className="tactile-panel p-4 text-center space-y-2">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Corridor Risk Index</span>
+                      <span className="text-[10px] font-mono text-cyan-400">NY FED GSCPI</span>
+                    </div>
+                    <div className="flex items-center justify-center py-2">
+                      <div className="relative">
+                        <svg className="w-28 h-28 transform -rotate-90">
+                          <circle cx="56" cy="56" r="48" stroke="#0f172a" strokeWidth="10" fill="none" />
+                          <circle
+                            cx="56"
+                            cy="56"
+                            r="48"
+                            stroke={displayScore >= 75 ? '#ef4444' : displayScore >= 50 ? '#f97316' : '#22c55e'}
+                            strokeWidth="10"
+                            fill="none"
+                            strokeDasharray={`${(displayScore / 100) * 301.59} 301.59`}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                          <span className="text-3xl font-extrabold text-white font-mono">{displayScore}</span>
+                          <span className="text-[10px] text-slate-500 font-mono">/ 100 INDEX</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <span className={`inline-block px-3 py-1 rounded text-xs font-bold font-mono tracking-wider ${
+                        displayScore >= 75 ? 'bg-red-500/20 text-red-400 border border-red-500/40' :
+                        displayScore >= 50 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
+                        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                      }`}>
+                        CORRIDOR: {displayLevel.toUpperCase()}
                       </span>
                     </div>
-                    <div className="h-2 inset-input rounded-full overflow-hidden p-0.5">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          score >= 75 ? 'bg-gradient-to-r from-red-600 to-red-400' :
-                          score >= 50 ? 'bg-gradient-to-r from-amber-600 to-amber-400' :
-                          'bg-gradient-to-r from-emerald-600 to-emerald-400'
-                        }`}
-                        style={{ width: `${score}%` }}
-                      />
+                  </div>
+
+                  {/* PCA Risk Factor Weights Breakdown */}
+                  <div className="tactile-panel p-4 flex-1 space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">PCA Risk Signals</span>
+                      <span className="text-[10px] font-mono text-slate-500">GPR + AIS</span>
+                    </div>
+                    <div className="space-y-3">
+                      {Object.entries(displayFactors).map(([factor, score]) => (
+                        <div key={factor} className="space-y-1">
+                          <div className="flex justify-between text-xs font-semibold">
+                            <span className="text-slate-300 uppercase">{factor}</span>
+                            <span className={`font-mono ${score >= 75 ? 'text-red-400' : score >= 50 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                              {typeof score === 'number' ? score.toFixed(1) : score} / 100
+                            </span>
+                          </div>
+                          <div className="h-2 inset-input rounded-full overflow-hidden p-0.5">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                score >= 75 ? 'bg-gradient-to-r from-red-600 to-red-400' :
+                                score >= 50 ? 'bg-gradient-to-r from-amber-600 to-amber-400' :
+                                'bg-gradient-to-r from-emerald-600 to-emerald-400'
+                              }`}
+                              style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                </>
+              )
+            })()}
 
             {/* Status & Diagnostic Dashboard */}
             <div className="tactile-panel p-3">

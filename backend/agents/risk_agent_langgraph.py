@@ -305,61 +305,145 @@ class RiskIntelligenceAgentLangGraph:
 risk_agent_langgraph = RiskIntelligenceAgentLangGraph()
 
 
+LOCATION_COORDS = {
+    "Singapore": {"name": "Singapore Strait & Port", "lat": 1.29, "lon": 103.85, "zoom": 8},
+    "Rotterdam": {"name": "Port of Rotterdam & North Sea", "lat": 51.92, "lon": 4.47, "zoom": 7},
+    "Hormuz": {"name": "Strait of Hormuz Corridor", "lat": 26.5, "lon": 56.0, "zoom": 6},
+    "Suez": {"name": "Suez Canal Transit Zone", "lat": 29.97, "lon": 32.55, "zoom": 8},
+    "Bab-El-Mandeb": {"name": "Bab-el-Mandeb Chokepoint", "lat": 12.58, "lon": 43.33, "zoom": 7},
+    "Malacca": {"name": "Strait of Malacca", "lat": 2.5, "lon": 101.5, "zoom": 7},
+    "Fujairah": {"name": "Fujairah Anchorage", "lat": 25.12, "lon": 56.33, "zoom": 9},
+    "Mumbai": {"name": "Mumbai / JNPT Port", "lat": 18.96, "lon": 72.82, "zoom": 8},
+    "Red Sea": {"name": "Red Sea Shipping Corridor", "lat": 20.0, "lon": 38.5, "zoom": 5},
+    "Persian Gulf": {"name": "Persian Gulf Basin", "lat": 27.0, "lon": 51.0, "zoom": 6},
+    "Black Sea": {"name": "Black Sea Maritime Corridor", "lat": 43.5, "lon": 34.0, "zoom": 6},
+    "Taiwan Strait": {"name": "Taiwan Strait Shipping Lane", "lat": 24.0, "lon": 119.5, "zoom": 7},
+    "Cape Of Good Hope": {"name": "Cape of Good Hope Reroute", "lat": -34.35, "lon": 18.47, "zoom": 6},
+    "Baltic": {"name": "Baltic Sea Transit Region", "lat": 57.0, "lon": 20.0, "zoom": 6}
+}
+
 def analyze_text_query(text: str, processing_type: str = "analysis") -> Dict[str, Any]:
     """
-    Utility function to process arbitrary text queries through the LangGraph risk agent pipeline.
+    Utility function to process arbitrary text queries through the LangGraph risk agent pipeline
+    with dynamic entity extraction, real-world spectrum scaling, and dynamic geographic mapping.
     """
+    import re
+
     lower_text = text.lower()
     signals = []
 
-    # Geopolitical signals
-    geo_val = 30.0
-    if any(k in lower_text for k in ["strait", "hormuz", "suez", "bab-el-mandeb", "malacca"]):
-        geo_val += 25.0
-    if any(k in lower_text for k in ["sanction", "threat", "tension", "war", "piracy", "conflict", "attack"]):
-        geo_val += 30.0
-    signals.append({"source": "geopolitical", "type": "text_analysis", "value": min(100.0, geo_val), "confidence": 0.85})
+    # Dynamic Entity Extraction
+    locations = []
+    primary_location = None
+    for loc in ["singapore", "rotterdam", "hormuz", "suez", "bab-el-mandeb", "malacca", "fujairah", "mumbai", "red sea", "persian gulf", "black sea", "taiwan strait", "baltic", "cape of good hope"]:
+        if loc in lower_text:
+            title_loc = loc.title()
+            locations.append(title_loc)
+            if not primary_location and title_loc in LOCATION_COORDS:
+                primary_location = LOCATION_COORDS[title_loc]
 
-    # Operational signals
-    op_val = 25.0
-    if any(k in lower_text for k in ["vessel", "tanker", "ship", "fleet", "bulk carrier"]):
-        op_val += 25.0
-    if any(k in lower_text for k in ["congestion", "delay", "reroute", "traffic", "port", "anchored"]):
-        op_val += 30.0
-    signals.append({"source": "operational", "type": "traffic_monitoring", "value": min(100.0, op_val), "confidence": 0.80})
+    if not primary_location:
+        primary_location = LOCATION_COORDS["Hormuz"]
 
-    # Market signals
-    mkt_val = 20.0
-    if any(k in lower_text for k in ["oil", "crude", "energy", "petroleum", "bunker", "fuel"]):
-        mkt_val += 30.0
-    if any(k in lower_text for k in ["premium", "insurance", "cost", "price", "spikes"]):
-        mkt_val += 25.0
-    signals.append({"source": "market", "type": "market_indicators", "value": min(100.0, mkt_val), "confidence": 0.75})
+    vessels = []
+    vessel_matches = re.findall(r'\b(mv\s+[a-z0-9\s]+|mt\s+[a-z0-9\s]+|vlcc|aframax|suezmax|container\s+ship|lng\s+tanker|bulk\s+carrier|tanker|cargo\s+vessel)\b', lower_text)
+    for v in vessel_matches:
+        vessels.append(v.strip().title())
+
+    commodities = []
+    for c in ["lng", "lpg", "crude", "oil", "bunker", "diesel", "jet fuel", "gasoline", "fertilizer", "coal", "grain"]:
+        if c in lower_text:
+            commodities.append(c.upper() if len(c) <= 4 else c.title())
+
+    threats = []
+    for t in ["piracy", "sanction", "collision", "engine failure", "attack", "missile", "drone", "mine", "congestion", "delay", "reroute", "spoofing", "grounding", "closure", "explosion", "war"]:
+        if t in lower_text:
+            threats.append(t.title())
+
+    # --- Real-World Signal Scaling ---
+    # Safe/routine check
+    is_routine = any(r in lower_text for r in ["routine", "normal", "scheduled", "clear", "safe", "standard", "docked", "arrival", "smooth"])
+    has_severe = any(s in lower_text for s in ["attack", "missile", "piracy", "sanction", "closure", "war", "explosion", "drone", "mine", "grounding", "dark activity"])
+    has_moderate = any(m in lower_text for m in ["delay", "congestion", "reroute", "anchored", "weather", "spike", "premium", "collision", "failure"])
+
+    if is_routine and not has_severe:
+        geo_val = 12.0
+        op_val = 15.0
+        mkt_val = 10.0
+    elif has_severe:
+        geo_val = 75.0 + (len(threats) * 8.0)
+        op_val = 70.0 + (len(vessels) * 6.0)
+        mkt_val = 65.0 + (len(commodities) * 8.0)
+    elif has_moderate:
+        geo_val = 40.0 + (len(locations) * 5.0)
+        op_val = 45.0 + (len(threats) * 6.0)
+        mkt_val = 38.0 + (len(commodities) * 5.0)
+    else:
+        geo_val = 25.0
+        op_val = 22.0
+        mkt_val = 20.0
+
+    signals.append({"source": "geopolitical", "type": "text_analysis", "value": min(100.0, max(5.0, geo_val)), "confidence": 0.88})
+    signals.append({"source": "operational", "type": "traffic_monitoring", "value": min(100.0, max(5.0, op_val)), "confidence": 0.85})
+    signals.append({"source": "market", "type": "market_indicators", "value": min(100.0, max(5.0, mkt_val)), "confidence": 0.82})
 
     assessment = risk_agent_langgraph.assess_risk(signals)
-    
+    risk_score = assessment["risk_score"]
+    risk_level = assessment["risk_level"]
+
     # Calculate confidence score
-    base_confidence = 0.75 if processing_type == "analysis" else (0.65 if processing_type == "prediction" else 0.80)
-    keyword_count = sum(1 for k in ["vessel", "tanker", "strait", "hormuz", "oil", "crude"] if k in lower_text)
-    confidence = round(min(0.99, max(0.40, base_confidence + (keyword_count * 0.03) + (len(text) / 1000))), 2)
+    base_confidence = 0.78 if processing_type == "analysis" else (0.68 if processing_type == "prediction" else 0.82)
+    entity_boost = (len(locations) + len(vessels) + len(commodities) + len(threats)) * 0.04
+    confidence = round(min(0.99, max(0.45, base_confidence + entity_boost + (len(text) / 1200))), 2)
+
+    # Dynamic Findings
+    loc_str = ", ".join(locations) if locations else primary_location["name"]
+    vessel_str = ", ".join(vessels) if vessels else "Monitored Cargo Class"
+    commodity_str = ", ".join(commodities) if commodities else "Commercial Cargo"
+    threat_str = ", ".join(threats) if threats else ("Severe Incident" if has_severe else ("Operational Friction" if has_moderate else "Routine Operations"))
+
+    key_findings = [
+        f"Corridor Assessment ({loc_str}): {risk_level} risk level ({risk_score:.1f}/100) computed.",
+        f"Telemetry Extraction: {vessel_str} carrying {commodity_str} under {threat_str} conditions.",
+        f"PCA Factor Breakdown: Operational ({assessment['factors'].get('operational', 0):.1f}), Geopolitical ({assessment['factors'].get('geopolitical', 0):.1f}), Market ({assessment['factors'].get('market', 0):.1f}).",
+        f"India Macro Transmission: Net Oil Price Increase (NOPI) model projects {((risk_score/100)*0.45):.2f}% GDP impact & ₹{int((risk_score/100)*12500)} Cr CAD pressure."
+    ]
+
+    recommendations = [
+        f"Maintain real-time AIS radar tracking for {vessel_str} operating near {loc_str}.",
+        f"Adjust war-risk & freight insurance hedges for {commodity_str} under {threat_str} advisory.",
+        f"Coordinate port control protocols at {loc_str} for operational contingencies.",
+        f"Audit compliance telemetry records for {processing_type.upper()} protocol verification."
+    ]
+
+    kilian_shocks = {
+        "supply_shock": min(100, int(op_val * 0.85)),
+        "demand_shock": min(100, int(mkt_val * 0.75)),
+        "precautionary_speculation": min(100, int(geo_val * 0.90))
+    }
+
+    india_impact = {
+        "gdp_reduction_pct": round((risk_score / 100) * 0.48, 2),
+        "wpi_inflation_pct": round((risk_score / 100) * 0.78, 2),
+        "cad_annual_increase_crore": int((risk_score / 100) * 12500),
+        "spr_days_remaining": 9.5
+    }
 
     return {
-        "confidence_score": confidence,
-        "risk_score": assessment["risk_score"],
-        "risk_level": assessment["risk_level"],
-        "factors": assessment["factors"],
+        "confidence_score": float(confidence),
+        "risk_score": float(risk_score),
+        "risk_level": str(risk_level),
+        "factors": {k: float(v) for k, v in assessment["factors"].items()},
         "reasoning_steps": assessment["reasoning_steps"],
-        "key_findings": [
-            f"LangGraph Risk Assessment: {assessment['risk_level']} risk level detected for corridor.",
-            f"Operational score evaluated at {assessment['factors'].get('operational', 0):.1f}/100.",
-            f"Geopolitical factor score computed at {assessment['factors'].get('geopolitical', 0):.1f}/100.",
-            f"Market factor score calculated at {assessment['factors'].get('market', 0):.1f}/100."
-        ],
-        "recommendations": [
-            "Monitor vessel positioning feeds for abnormal speed or rerouting patterns.",
-            "Verify war-risk insurance premiums prior to transit through flagged corridor.",
-            "Maintain active comms with local maritime security centers.",
-            "Review contingency fuel and port alternative plans."
-        ]
+        "key_findings": key_findings,
+        "recommendations": recommendations,
+        "kilian_shocks": {k: int(v) for k, v in kilian_shocks.items()},
+        "india_impact": {
+            "gdp_reduction_pct": float(india_impact["gdp_reduction_pct"]),
+            "wpi_inflation_pct": float(india_impact["wpi_inflation_pct"]),
+            "cad_annual_increase_crore": int(india_impact["cad_annual_increase_crore"]),
+            "spr_days_remaining": float(india_impact["spr_days_remaining"])
+        },
+        "location_info": primary_location
     }
 

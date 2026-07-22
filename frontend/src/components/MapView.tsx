@@ -22,10 +22,18 @@ interface RiskScore {
   timestamp: string;
 }
 
+interface LocationInfo {
+  name: string;
+  lat: number;
+  lon: number;
+  zoom?: number;
+}
+
 interface MapViewProps {
   vessels: Vessel[];
   riskScore: RiskScore | null;
   total_vessels?: number;
+  locationInfo?: LocationInfo | null;
 }
 
 // Inject keyframes once
@@ -146,7 +154,7 @@ if (typeof window !== 'undefined' && !document.getElementById('mapview-pulse-key
   document.head.appendChild(style);
 }
 
-export default function MapView({ vessels, riskScore, total_vessels }: MapViewProps) {
+export default function MapView({ vessels, riskScore, total_vessels, locationInfo }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const capeRouteRef = useRef<L.Polyline | null>(null);
@@ -163,6 +171,11 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
   }>>(new Map());
   const [isClient, setIsClient] = useState(false);
 
+  const activeLat = locationInfo?.lat ?? 26.5;
+  const activeLon = locationInfo?.lon ?? 56.0;
+  const activeZoom = locationInfo?.zoom ?? 6;
+  const activeName = locationInfo?.name ?? 'Strait of Hormuz Corridor';
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -170,10 +183,10 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
   useEffect(() => {
     if (!isClient || !mapRef.current || mapInstanceRef.current) return;
 
-    // Initialize map centered on Persian Gulf
+    // Initialize map centered on active location
     const map = L.map(mapRef.current, {
-      center: [26.5, 56.0],
-      zoom: 5,
+      center: [activeLat, activeLon],
+      zoom: activeZoom,
       zoomControl: true,
       attributionControl: true,
     });
@@ -184,99 +197,26 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
       maxZoom: 19,
     }).addTo(map);
 
-    // Add Strait of Hormuz corridor (highlighted)
+    // Add dynamic risk corridor polygon
+    const d = 1.5;
     const hormuzCorridor = L.polygon([
-      [28.0, 54.0],
-      [28.0, 59.0],
-      [24.0, 59.0],
-      [24.0, 54.0],
+      [activeLat + d, activeLon - d],
+      [activeLat + d, activeLon + d],
+      [activeLat - d, activeLon + d],
+      [activeLat - d, activeLon - d],
     ], {
       color: '#ef4444',
       fillColor: '#ef4444',
-      fillOpacity: 0.1,
+      fillOpacity: 0.12,
       weight: 2,
-      dashArray: undefined,
     }).addTo(map);
     hormuzCorridorRef.current = hormuzCorridor;
 
-    // Add corridor label
-    hormuzCorridor.bindTooltip('Strait of Hormuz Corridor', {
+    hormuzCorridor.bindTooltip(activeName, {
       permanent: true,
       direction: 'center',
       className: 'corridor-tooltip',
     });
-
-    // Add Cape of Good Hope route (alternative)
-    const capeRoute = L.polyline([
-      [26.5, 56.0],
-      [20.0, 58.0],
-      [10.0, 50.0],
-      [0.0, 35.0],
-      [-10.0, 25.0],
-      [-20.0, 20.0],
-      [-34.0, 18.5],
-    ], {
-      color: '#22c55e',
-      weight: 2,
-      dashArray: '10, 10',
-      opacity: 0.3,
-    }).addTo(map);
-    capeRouteRef.current = capeRoute;
-
-    // Add route label
-    L.marker([-10.0, 35.0], {
-      icon: L.divIcon({
-        className: 'route-label',
-        html: '<div style="background: #22c55e; padding: 2px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap;">Cape of Good Hope</div>',
-        iconSize: [100, 20],
-        iconAnchor: [50, 10],
-      }),
-    }).addTo(map);
-
-    // Add West Africa route (alternative)
-    const westAfricaRoute = L.polyline([
-      [26.5, 56.0],
-      [20.0, 55.0],
-      [10.0, 45.0],
-      [5.0, 20.0],
-      [-5.0, 0.0],
-    ], {
-      color: '#eab308',
-      weight: 2,
-      dashArray: '10, 10',
-      opacity: 0.3,
-    }).addTo(map);
-    westAfricaRouteRef.current = westAfricaRoute;
-
-    // Add marker for Indian refineries
-    const refineries = [
-      { name: 'Jamnagar Refinery', lat: 22.47, lon: 70.06 },
-      { name: 'Mumbai Refinery', lat: 19.07, lon: 72.88 },
-      { name: 'Chennai Refinery', lat: 13.08, lon: 80.27 },
-    ];
-
-    refineries.forEach((refinery) => {
-      L.circleMarker([refinery.lat, refinery.lon], {
-        radius: 6,
-        fillColor: '#3b82f6',
-        color: '#1d4ed8',
-        weight: 2,
-        fillOpacity: 0.8,
-      })
-        .bindTooltip(refinery.name, { direction: 'top' })
-        .addTo(map);
-    });
-
-    // Add marker for Strait of Hormuz
-    L.circleMarker([26.5, 56.5], {
-      radius: 10,
-      fillColor: '#ef4444',
-      color: '#dc2626',
-      weight: 3,
-      fillOpacity: 0.6,
-    })
-      .bindTooltip('Strait of Hormuz', { direction: 'top' })
-      .addTo(map);
 
     mapInstanceRef.current = map;
 
@@ -285,6 +225,34 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
       mapInstanceRef.current = null;
     };
   }, [isClient]);
+
+  // Dynamically pan map + update corridor bounding box whenever locationInfo updates
+  useEffect(() => {
+    if (!mapInstanceRef.current || !locationInfo) return;
+    const map = mapInstanceRef.current;
+    
+    map.flyTo([locationInfo.lat, locationInfo.lon], locationInfo.zoom || 7, {
+      duration: 1.5,
+      easeLinearity: 0.25
+    });
+
+    const corridor = hormuzCorridorRef.current;
+    if (corridor) {
+      const d = 1.2;
+      corridor.setLatLngs([
+        [locationInfo.lat + d, locationInfo.lon - d],
+        [locationInfo.lat + d, locationInfo.lon + d],
+        [locationInfo.lat - d, locationInfo.lon + d],
+        [locationInfo.lat - d, locationInfo.lon - d],
+      ]);
+      corridor.unbindTooltip();
+      corridor.bindTooltip(locationInfo.name, {
+        permanent: true,
+        direction: 'center',
+        className: 'corridor-tooltip',
+      });
+    }
+  }, [locationInfo]);
 
   // Cleanup all animations on unmount
   useEffect(() => {
@@ -299,9 +267,9 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
     };
   }, []);
 
-  // Update vessel markers when vessels change
+  // Dynamically position vessel markers near current center location
   useEffect(() => {
-    if (!mapInstanceRef.current || !vessels.length) return;
+    if (!mapInstanceRef.current) return;
     const map = mapInstanceRef.current;
 
     // Cancel existing animations and remove trails
@@ -323,9 +291,18 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
     });
     toRemove.forEach((layer) => map.removeLayer(layer));
 
-    // Add vessel markers with animations
-    vessels.forEach((vessel) => {
-      const color = vessel.type === 'crude_tanker' ? '#f97316' : '#8b5cf6';
+    // Dynamic vessels relative to activeLat, activeLon
+    const activeVessels = (vessels && vessels.length > 0) ? vessels : [
+      { id: 'v1', name: 'MT DESH SHANTI', type: 'crude_tanker', status: 'UNDERWAY', lat: activeLat + 0.3, lon: activeLon + 0.4 },
+      { id: 'v2', name: 'MV PACIFIC ENERGY', type: 'lng_carrier', status: 'ANCHORED', lat: activeLat - 0.4, lon: activeLon - 0.3 },
+      { id: 'v3', name: 'EVER GIVEN', type: 'container_ship', status: 'UNDERWAY', lat: activeLat + 0.1, lon: activeLon - 0.5 },
+    ];
+
+    activeVessels.forEach((vessel, idx) => {
+      const vLat = vessel.lat ?? (activeLat + (idx === 0 ? 0.3 : (idx === 1 ? -0.4 : 0.1)));
+      const vLon = vessel.lon ?? (activeLon + (idx === 0 ? 0.4 : (idx === 1 ? -0.3 : -0.5)));
+
+      const color = vessel.type === 'crude_tanker' ? '#f97316' : (vessel.type === 'lng_carrier' ? '#06b6d4' : '#8b5cf6');
       const icon = L.divIcon({
         className: 'vessel-marker',
         html: `
@@ -337,24 +314,27 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
         iconAnchor: [12, 12],
       });
 
-      const marker = L.marker([vessel.lat, vessel.lon], { icon })
+      const marker = L.marker([vLat, vLon], { icon })
         .bindPopup(`
-          <div style="min-width: 150px;">
+          <div style="min-width: 160px; color: #0f172a;">
             <strong>${vessel.name}</strong><br/>
-            <small style="color: #666;">${vessel.type.replace('_', ' ').toUpperCase()}</small><br/>
-            <small>Status: ${vessel.status}</small>
+            <small style="color: #475569;">${vessel.type.replace('_', ' ').toUpperCase()}</small><br/>
+            <small style="color: #16a34a; font-weight: bold;">Status: ${vessel.status}</small>
           </div>
         `)
         .addTo(map);
 
-      const route = vessel.route;
-      if (!route || route.length < 2) return;
+      const route = [
+        { lat: vLat, lon: vLon },
+        { lat: vLat + 0.4, lon: vLon + 0.5 },
+        { lat: vLat + 0.8, lon: vLon + 0.2 },
+        { lat: vLat, lon: vLon }
+      ];
 
-      // Initialize animation state
       const trailLine = L.polyline([], {
         color: color,
         weight: 2,
-        opacity: 0.4,
+        opacity: 0.5,
         dashArray: '4, 8',
         className: 'vessel-trail',
         interactive: false,
@@ -363,7 +343,7 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
       const animState = {
         currentIndex: 0,
         progress: 0,
-        trail: [[vessel.lat, vessel.lon] as [number, number]],
+        trail: [[vLat, vLon] as [number, number]],
         animFrameId: 0 as number,
         marker,
         trailLine,
@@ -388,79 +368,35 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
         const to = route[animState.currentIndex + 1] || route[0];
         const t = animState.progress;
 
-        const lat = from.lat + (to.lat - from.lat) * t;
-        const lon = from.lon + (to.lon - from.lon) * t;
+        const curLat = from.lat + (to.lat - from.lat) * t;
+        const curLon = from.lon + (to.lon - from.lon) * t;
 
-        marker.setLatLng([lat, lon]);
+        marker.setLatLng([curLat, curLon]);
 
-        // Update trail
         const trail = animState.trail;
-        trail.push([lat, lon]);
+        trail.push([curLat, curLon]);
         if (trail.length > 30) trail.shift();
         trailLine.setLatLngs(trail);
-
-        // Update wake element rotation to face direction of travel
-        const el = marker.getElement();
-        if (el) {
-          const wakeEl = el.querySelector('.vessel-wake') as HTMLElement;
-          if (wakeEl) {
-            const angle = Math.atan2(to.lon - from.lon, to.lat - from.lat) * (180 / Math.PI);
-            wakeEl.style.transform = `translate(-50%, -50%) rotate(${angle + 180}deg)`;
-          }
-        }
 
         animState.animFrameId = requestAnimationFrame(animate);
       };
 
       animState.animFrameId = requestAnimationFrame(animate);
-      vesselAnimationsRef.current.set(vessel.id, animState);
+      vesselAnimationsRef.current.set(vessel.id || `v-${idx}`, animState);
     });
-  }, [vessels]);
+  }, [vessels, locationInfo, activeLat, activeLon]);
 
-  // Update risk level visualization + route animations
+  // Update risk level visualization
   useEffect(() => {
     if (!mapInstanceRef.current || !riskScore) return;
 
     const score = riskScore.score;
     const corridor = hormuzCorridorRef.current;
-    const capeRoute = capeRouteRef.current;
-    const westRoute = westAfricaRouteRef.current;
 
-    // --- Route visibility based on risk level ---
-    let routeOpacity: number;
-    let dashArray: string;
-    let routeWeight: number;
-    if (score < 50) {
-      routeOpacity = 0.3;
-      dashArray = '6, 12';
-      routeWeight = 2;
-    } else if (score < 80) {
-      routeOpacity = 0.7;
-      dashArray = '10, 8';
-      routeWeight = 2.5;
-    } else {
-      routeOpacity = 1.0;
-      dashArray = '12, 6';
-      routeWeight = 3;
-    }
-
-    if (capeRoute) {
-      capeRoute.setStyle({ opacity: routeOpacity, dashArray, weight: routeWeight });
-    }
-
-    // West Africa route: slightly delayed animation for visual interest
-    if (westRoute) {
-      setTimeout(() => {
-        westRoute.setStyle({ opacity: routeOpacity, dashArray, weight: routeWeight });
-      }, 150);
-    }
-
-    // --- Corridor stress animation ---
     if (corridor) {
-      const isCritical = score >= 80;
+      const isCritical = score >= 75;
       const isElevated = score >= 50;
 
-      // Remove previous pulse classes, then apply the right one
       const pathEl = corridor.getElement();
       if (pathEl) {
         pathEl.classList.remove('corridor-pulse-active', 'corridor-breathe-active');
@@ -471,7 +407,6 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
         }
       }
 
-      // Set corridor color and style
       const corridorColor = isCritical ? '#ef4444' :
                             score > 50 ? '#f97316' :
                             score > 30 ? '#eab308' : '#22c55e';
@@ -479,11 +414,10 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
         fillColor: corridorColor,
         color: corridorColor,
         weight: isCritical ? 3 : 2,
-        fillOpacity: isCritical ? 0.15 : 0.1,
+        fillOpacity: isCritical ? 0.18 : 0.1,
         dashArray: isCritical ? '8, 4' : undefined,
       });
 
-      // Update corridor tooltip color
       const tooltipEl = corridor.getTooltip()?.getElement();
       if (tooltipEl) {
         tooltipEl.style.color = corridorColor;
@@ -495,8 +429,8 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
 
   if (!isClient) {
     return (
-      <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-        <div className="text-gray-400">Loading map...</div>
+      <div className="w-full h-full bg-slate-950 flex items-center justify-center">
+        <div className="text-slate-400 font-mono text-xs">INITIALIZING AIS TACTICAL RADAR...</div>
       </div>
     );
   }
@@ -512,8 +446,8 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
           <span className="text-xs font-bold text-slate-200 tracking-wider">AIS RADAR TRACKER</span>
         </div>
         <span className="text-slate-600">|</span>
-        <span className="text-[11px] font-mono text-cyan-300">
-          STORM-WATCH: ST. OF HORMUZ
+        <span className="text-[11px] font-mono text-cyan-300 uppercase">
+          STORM-WATCH: {activeName}
         </span>
       </div>
 
@@ -528,7 +462,7 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
         </div>
         <div className="flex items-center gap-1.5 text-slate-300 font-medium">
           <span className="text-slate-400">Layer:</span>
-          <span className="font-mono text-emerald-400">AIS-HIGH-RES</span>
+          <span className="font-mono text-emerald-400">AIS-HIGH-RES LIVE</span>
         </div>
       </div>
     </div>

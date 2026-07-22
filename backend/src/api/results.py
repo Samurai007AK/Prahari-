@@ -26,6 +26,12 @@ class ResultResponse(BaseModel):
     confidence_score: float
     key_findings: List[str]
     recommendations: List[str]
+    risk_score: Optional[float] = None
+    risk_level: Optional[str] = None
+    factors: Optional[dict] = None
+    kilian_shocks: Optional[dict] = None
+    india_impact: Optional[dict] = None
+    location_info: Optional[dict] = None
     created_at: datetime
 
 def _seed_from_request(request_id: str) -> int:
@@ -129,6 +135,12 @@ async def get_results(
             confidence_score=res.get("confidence_score", 0.85),
             key_findings=res.get("key_findings", []),
             recommendations=res.get("recommendations", []),
+            risk_score=res.get("risk_score"),
+            risk_level=res.get("risk_level"),
+            factors=res.get("factors"),
+            kilian_shocks=res.get("kilian_shocks"),
+            india_impact=res.get("india_impact"),
+            location_info=res.get("location_info"),
             created_at=datetime.utcnow()
         )
 
@@ -139,21 +151,23 @@ async def get_results(
     # Compute via LangGraph AI risk agent
     analysis = analyze_text_query(input_text, processing_type)
 
-    confidence_score = analysis["confidence_score"]
-    key_findings = analysis["key_findings"]
-    recommendations = analysis["recommendations"]
-
     logger.info(f"Results generated for request: {request_id}", extra={
         "user_id": current_user["user_id"],
-        "confidence_score": confidence_score,
+        "confidence_score": analysis["confidence_score"],
         "processing_type": processing_type
     })
 
     return ResultResponse(
         id=f"result-{request_id[:8]}",
         request_id=request_id,
-        confidence_score=confidence_score,
-        key_findings=key_findings,
-        recommendations=recommendations,
+        confidence_score=analysis["confidence_score"],
+        key_findings=analysis["key_findings"],
+        recommendations=analysis["recommendations"],
+        risk_score=analysis.get("risk_score"),
+        risk_level=analysis.get("risk_level"),
+        factors=analysis.get("factors"),
+        kilian_shocks=analysis.get("kilian_shocks"),
+        india_impact=analysis.get("india_impact"),
+        location_info=analysis.get("location_info"),
         created_at=datetime.utcnow()
     )
