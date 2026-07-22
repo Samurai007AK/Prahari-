@@ -504,14 +504,32 @@ export default function MapView({ vessels, riskScore, total_vessels }: MapViewPr
   const vesselCount = total_vessels ?? vessels.length;
 
   return (
-    <div className="relative w-full h-full">
-      <div ref={mapRef} className="w-full h-full" />
-      {/* Vessel count badge */}
-      <div className="vessel-badge">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M4 18c0-1.1.9-2 2-2h1l2-4h6l2 4h1c1.1 0 2 .9 2 2v1H4v-1zm3.5-2c-.83 0-1.5-.67-1.5-1.5S6.67 13 7.5 13s1.5.67 1.5 1.5S8.33 16 7.5 16zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-7H17V5H7v4H5.5L3 17h18l-2.5-8z"/>
-        </svg>
-        {vesselCount}
+    <div className="relative w-full h-full border border-slate-700/80 rounded-xl overflow-hidden shadow-2xl">
+      {/* Tactical Radar Overlay Header */}
+      <div className="absolute top-3 left-3 z-[1000] flex items-center gap-3 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-1.5 shadow-lg">
+        <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 led-green"></div>
+          <span className="text-xs font-bold text-slate-200 tracking-wider">AIS RADAR TRACKER</span>
+        </div>
+        <span className="text-slate-600">|</span>
+        <span className="text-[11px] font-mono text-cyan-300">
+          STORM-WATCH: ST. OF HORMUZ
+        </span>
+      </div>
+
+      {/* Map Element */}
+      <div ref={mapRef} className="w-full h-full bg-slate-950" />
+
+      {/* Tactical Bottom Badge */}
+      <div className="absolute bottom-3 left-3 z-[1000] flex items-center gap-4 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-1.5 shadow-lg text-xs">
+        <div className="flex items-center gap-1.5 text-slate-300 font-medium">
+          <span className="text-slate-400">Vessels in Corridor:</span>
+          <span className="font-bold text-white font-mono">{vesselCount}</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-slate-300 font-medium">
+          <span className="text-slate-400">Layer:</span>
+          <span className="font-mono text-emerald-400">AIS-HIGH-RES</span>
+        </div>
       </div>
     </div>
   );

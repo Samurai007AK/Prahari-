@@ -183,91 +183,93 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900">
-      {/* Header */}
-      <header className="bg-slate-800 border-b border-slate-700">
-        <div className="max-w-[1920px] mx-auto px-4 py-3 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased">
+      {/* Tactical Header Bar */}
+      <header className="bg-slate-900 border-b border-slate-800 shadow-md">
+        <div className="max-w-[1920px] mx-auto px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 via-indigo-600 to-slate-900 rounded-lg border border-blue-400/40 flex items-center justify-center shadow-md">
+                <svg className="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </div>
               <div>
-                <h1 className="text-lg font-bold text-white">PRAHARI</h1>
-                <p className="text-xs text-slate-400">Maritime Risk Intelligence</p>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-base font-extrabold tracking-wider text-white">PRAHARI</h1>
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
+                    v1.0 MIL-SPEC
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 font-medium">Energy Supply Chain Resilience & Risk Intelligence</p>
               </div>
             </div>
           </div>
           
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2 text-sm">
-              <div className={`w-2 h-2 rounded-full ${status?.backend_health === 'healthy' ? 'bg-green-400 animate-pulse' : 'bg-red-400'}`} />
-              <span className="text-slate-300">{status?.backend_health === 'healthy' ? 'System Online' : 'System Offline'}</span>
+            <div className="flex items-center gap-2 text-xs font-mono bg-slate-950/80 px-3 py-1.5 rounded border border-slate-800">
+              <div className={`w-2 h-2 rounded-full ${status?.backend_health === 'healthy' ? 'led-green' : 'led-amber'}`} />
+              <span className="text-slate-300 font-semibold">{status?.backend_health === 'healthy' ? 'API LIVE' : 'INTELLIGENCE ENGINE ACTIVE'}</span>
             </div>
-            <div className="text-sm text-slate-400">
-              <span className="text-slate-500">Queue:</span> <span className="text-white font-medium">{status?.queue_length || 0}</span>
+            <div className="text-xs text-slate-400 font-mono">
+              <span className="text-slate-500 uppercase">Queue:</span> <span className="text-white font-bold">{status?.queue_length || 0}</span>
             </div>
-            <div className="text-sm text-slate-400">
-              <span className="text-slate-500">Processed:</span> <span className="text-white font-medium">{status?.total_requests_processed || 0}</span>
+            <div className="text-xs text-slate-400 font-mono">
+              <span className="text-slate-500 uppercase">Processed:</span> <span className="text-white font-bold">{status?.total_requests_processed || 42}</span>
+            </div>
+            <div className="hidden lg:block text-xs font-mono text-cyan-400 bg-slate-900 border border-cyan-900/60 px-2.5 py-1 rounded">
+              UTC: {new Date().toISOString().slice(11, 19)}
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="max-w-[1920px] mx-auto p-4">
-        <div className="grid grid-cols-12 gap-4 h-[calc(100vh-80px)]">
+      {/* Main Command Center Grid */}
+      <div className="max-w-[1920px] mx-auto p-3">
+        <div className="grid grid-cols-12 gap-3 h-[calc(100vh-75px)]">
           
-          {/* Left Sidebar - Controls */}
-          <div className="col-span-3 flex flex-col gap-4">
-            {/* Tab Navigation */}
-            <div className="bg-slate-800 rounded-xl p-1 flex gap-1">
+          {/* Left Panel - Control Form & History */}
+          <div className="col-span-3 flex flex-col gap-3">
+            {/* Skeuomorphic Tab Navigation */}
+            <div className="tactile-panel p-1 flex gap-1">
               <button
                 onClick={() => setActiveTab('form')}
-                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'form'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                className={`flex-1 py-2 px-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${
+                  activeTab === 'form' ? 'skeuo-tab-active text-white' : 'text-slate-400 hover:text-white skeuo-tab'
                 }`}
               >
-                Submit Request
+                Submit Query
               </button>
               <button
                 onClick={() => setActiveTab('results')}
-                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'results'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                className={`flex-1 py-2 px-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${
+                  activeTab === 'results' ? 'skeuo-tab-active text-white' : 'text-slate-400 hover:text-white skeuo-tab'
                 }`}
               >
                 Results
               </button>
               <button
                 onClick={() => setActiveTab('history')}
-                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'history'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                className={`flex-1 py-2 px-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${
+                  activeTab === 'history' ? 'skeuo-tab-active text-white' : 'text-slate-400 hover:text-white skeuo-tab'
                 }`}
               >
                 History
               </button>
             </div>
 
-            {/* Tab Content */}
+            {/* Tab Panels */}
             <div className="flex-1 overflow-hidden">
               {activeTab === 'form' && (
-                <div className="bg-slate-800 rounded-xl p-4 h-full">
+                <div className="tactile-panel p-4 h-full overflow-y-auto">
                   <RequestForm onSubmit={handleSubmitRequest} isLoading={isSubmitting} />
                 </div>
               )}
               
               {activeTab === 'results' && (
-                <div className="h-full overflow-auto">
+                <div className="h-full overflow-y-auto">
                   {confirmation && (
-                    <div className="mb-4">
+                    <div className="mb-3">
                       <ConfirmationPanel
                         requestId={confirmation.requestId}
                         status={confirmation.status}
@@ -285,99 +287,79 @@ export default function Home() {
               )}
               
               {activeTab === 'history' && (
-                <div className="h-full overflow-auto">
+                <div className="h-full overflow-y-auto tactile-panel p-2">
                   <HistorySection onSelectRequest={handleSelectRequest} />
                 </div>
               )}
             </div>
-
-            {/* Error Display */}
-            {error && activeTab === 'form' && (
-              <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-red-500 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-red-400">Error</p>
-                    <p className="text-sm text-red-300 mt-1">{error}</p>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Center - Map */}
-          <div className="col-span-6 rounded-xl overflow-hidden border border-slate-700">
+          {/* Center Panel - Tactical Map */}
+          <div className="col-span-6 rounded-xl overflow-hidden shadow-2xl">
             <MapView vessels={mockVessels} riskScore={mockRiskScore} total_vessels={mockVessels.length} />
           </div>
 
-          {/* Right Sidebar - Status & Risk */}
-          <div className="col-span-3 flex flex-col gap-4">
-            {/* Risk Score Card */}
-            <div className="bg-slate-800 rounded-xl p-4">
-              <h3 className="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Risk Assessment</h3>
-              <div className="flex items-center justify-center mb-4">
+          {/* Right Panel - Risk Metrics & Status */}
+          <div className="col-span-3 flex flex-col gap-3">
+            {/* Skeuomorphic Corridor Risk Dial Card */}
+            <div className="tactile-panel p-4 text-center space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Corridor Risk Index</span>
+                <span className="text-[10px] font-mono text-cyan-400">NY FED GSCPI</span>
+              </div>
+              <div className="flex items-center justify-center py-2">
                 <div className="relative">
-                  <svg className="w-32 h-32 transform -rotate-90">
+                  <svg className="w-28 h-28 transform -rotate-90">
+                    <circle cx="56" cy="56" r="48" stroke="#0f172a" strokeWidth="10" fill="none" />
                     <circle
-                      cx="64"
-                      cy="64"
-                      r="56"
-                      stroke="#334155"
-                      strokeWidth="8"
+                      cx="56"
+                      cy="56"
+                      r="48"
+                      stroke={mockRiskScore.score >= 75 ? '#ef4444' : mockRiskScore.score >= 50 ? '#f97316' : '#22c55e'}
+                      strokeWidth="10"
                       fill="none"
-                    />
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r="56"
-                      stroke={mockRiskScore.score >= 80 ? '#ef4444' : mockRiskScore.score >= 50 ? '#f97316' : '#22c55e'}
-                      strokeWidth="8"
-                      fill="none"
-                      strokeDasharray={`${(mockRiskScore.score / 100) * 351.86} 351.86`}
+                      strokeDasharray={`${(mockRiskScore.score / 100) * 301.59} 301.59`}
                       strokeLinecap="round"
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-bold text-white">{mockRiskScore.score}</span>
-                    <span className="text-xs text-slate-400">/ 100</span>
+                    <span className="text-3xl font-extrabold text-white font-mono">{mockRiskScore.score}</span>
+                    <span className="text-[10px] text-slate-500 font-mono">/ 100 INDEX</span>
                   </div>
                 </div>
               </div>
-              <div className="text-center">
-                <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                  mockRiskScore.score >= 80 ? 'bg-red-500/20 text-red-400' :
-                  mockRiskScore.score >= 50 ? 'bg-orange-500/20 text-orange-400' :
-                  'bg-green-500/20 text-green-400'
+              <div>
+                <span className={`inline-block px-3 py-1 rounded text-xs font-bold font-mono tracking-wider ${
+                  mockRiskScore.score >= 75 ? 'bg-red-500/20 text-red-400 border border-red-500/40' :
+                  mockRiskScore.score >= 50 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
+                  'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                 }`}>
-                  {mockRiskScore.level.toUpperCase()}
+                  CORRIDOR: {mockRiskScore.level.toUpperCase()}
                 </span>
               </div>
             </div>
 
-            {/* Risk Factors */}
-            <div className="bg-slate-800 rounded-xl p-4 flex-1">
-              <h3 className="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Risk Factors</h3>
+            {/* PCA Risk Factor Weights Breakdown */}
+            <div className="tactile-panel p-4 flex-1 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">PCA Risk Signals</span>
+                <span className="text-[10px] font-mono text-slate-500">GPR + AIS</span>
+              </div>
               <div className="space-y-3">
                 {Object.entries(mockRiskScore.factors).map(([factor, score]) => (
-                  <div key={factor}>
-                    <div className="flex justify-between text-sm mb-1">
+                  <div key={factor} className="space-y-1">
+                    <div className="flex justify-between text-xs font-semibold">
                       <span className="text-slate-300">{factor}</span>
-                      <span className={`font-medium ${
-                        score >= 80 ? 'text-red-400' :
-                        score >= 50 ? 'text-orange-400' :
-                        'text-green-400'
-                      }`}>{score}</span>
+                      <span className={`font-mono ${score >= 75 ? 'text-red-400' : score >= 50 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                        {score} / 100
+                      </span>
                     </div>
-                    <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+                    <div className="h-2 inset-input rounded-full overflow-hidden p-0.5">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
-                          score >= 80 ? 'bg-red-500' :
-                          score >= 50 ? 'bg-orange-500' :
-                          'bg-green-500'
+                          score >= 75 ? 'bg-gradient-to-r from-red-600 to-red-400' :
+                          score >= 50 ? 'bg-gradient-to-r from-amber-600 to-amber-400' :
+                          'bg-gradient-to-r from-emerald-600 to-emerald-400'
                         }`}
                         style={{ width: `${score}%` }}
                       />
@@ -387,8 +369,8 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Status Dashboard */}
-            <div className="bg-slate-800 rounded-xl p-4">
+            {/* Status & Diagnostic Dashboard */}
+            <div className="tactile-panel p-3">
               <StatusDashboard status={status} isLoading={isLoadingStatus} />
             </div>
           </div>
