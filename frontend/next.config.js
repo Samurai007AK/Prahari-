@@ -6,7 +6,6 @@ const nextConfig = {
     unoptimized: true,
   },
   basePath: process.env.NODE_ENV === 'production' ? '/Prahari-' : '',
-  assetPrefix: process.env.NODE_ENV === 'production' ? '/Prahari-/' : '',
 }
 
 module.exports = nextConfig
